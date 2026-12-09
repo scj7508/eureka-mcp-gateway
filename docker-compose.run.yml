@@ -1,0 +1,47 @@
+# 用本机已构建的镜像启动（跳过重复 build），用于快速验证。
+# 完整构建请用 docker-compose.yml：docker compose up -d --build
+# 注意：下面 emg/*:0.x 是本地镜像标签，不是公共镜像仓库中已发布的镜像；
+#       直接使用本文件前需要先在本机 build 并打对应 tag。
+services:
+  eureka-server:
+    image: emg/eureka-server:0.1
+    container_name: emg-eureka
+    ports:
+      - "8761:8761"
+    networks: [emg-net]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  demo-service:
+    image: emg/demo-service:0.1
+    container_name: emg-demo
+    ports:
+      - "18081:8081"
+    networks: [emg-net]
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      retries: 15
+
+  mcp-gateway:
+    image: emg/mcp-gateway:0.7
+    container_name: emg-gateway
+    ports:
+      - "18080:8080"
+    networks: [emg-net]
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      demo-service:
+        condition: service_healthy
+
+networks:
+  emg-net:
+    driver: bridge

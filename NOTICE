@@ -1,0 +1,9 @@
+Eureka MCP Gateway
+Copyright 2026 Eureka MCP Gateway contributors
+
+This project is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+This repository contains a proof-of-concept implementation and demo-only
+credentials for local Docker evaluation. It does not include production
+secrets, customer data, or private infrastructure configuration.

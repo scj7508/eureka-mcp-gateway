@@ -1,0 +1,115 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: mcp-gateway
+  ai:
+    mcp:
+      server:
+        name: eureka-mcp-gateway
+        version: 0.1.0
+        type: SYNC
+        # STATELESS: 无状态部署，契合微服务；不依赖 session，热更新更简单
+        protocol: STATELESS
+        annotation-scanner:
+          enabled: true
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+
+# 网关只消费 Eureka 服务发现，不注册自己
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+
+# ===== 网关治理配置（"有控制地暴露"的核心）=====
+gateway:
+  eureka:
+    registry-url: http://eureka-server:8761
+    poll-interval-ms: 5000
+
+  # Agent 凭证 + 工具级 ACL
+  # 注意：下面的默认值仅用于 Docker 本地演示，不是生产密钥。
+  # 生产环境必须通过环境变量 EMG_*_API_KEY 覆盖。
+  agents:
+    - id: internal-analyst
+      api-key: ${EMG_ANALYST_API_KEY:demo-analyst-key}
+      allow-tools: [get_order, list_orders_by_customer, demo_service_count_orders]
+    - id: readonly-bot
+      api-key: ${EMG_BOT_API_KEY:demo-bot-key}
+      allow-tools: [get_order]          # 只能查单个订单，看不到列表工具
+    - id: admin
+      api-key: ${EMG_ADMIN_API_KEY:demo-admin-key}
+      allow-tools: ["*"]
+
+  # 工具定义：稳定契约 + 后端映射（门面层）
+  # - schema.properties 是 Agent 看到的参数（稳定）
+  # - backend.paramMapping 把稳定参数名映射到后端真实参数名
+  #   后端改名时只改 paramMapping，不碰 schema 和 McpTools 方法签名
+  tools:
+    - name: get_order
+      description: "Retrieve a single order by order id. Use for one specific known order."
+      read-only: true
+      schema:
+        properties:
+          - name: orderId
+            type: string
+            description: "Order id, e.g. ORD-1001"
+            required: true
+            example: "ORD-1001"
+      backend:
+        service-id: DEMO-SERVICE
+        method: GET
+        path: /api/orders/{orderId}
+        open-api-path: /v3/api-docs
+        param-mapping:
+          orderId: orderId        # 后端若改名为 order_no，这里改成 order_no 即可
+
+    - name: list_orders_by_customer
+      description: "List recent orders for a customer, capped at 50. Use when no specific order id."
+      read-only: true
+      schema:
+        properties:
+          - name: customer
+            type: string
+            description: "Customer email address"
+            required: true
+            example: "buyer@example.com"
+          - name: status
+            type: string
+            description: "Optional status filter: DRAFT, PLACED, SHIPPED, DELIVERED"
+            required: false
+            example: "SHIPPED"
+      backend:
+        service-id: DEMO-SERVICE
+        method: GET
+        path: /api/orders
+        open-api-path: /v3/api-docs
+        param-mapping:
+          customer: customer
+          status: status
+
+  # OpenAPI -> MCP 自动生成：只抓取显式声明的服务与路径。
+  # 当前 PoC 只暴露 GET；写操作应进入审批流后再开放。
+  openapi:
+    enabled: true
+    refresh-interval-ms: 15000
+    expose:
+      - service-id: DEMO-SERVICE
+        path-patterns:
+          - /api/orders/count
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    io.github.eurekamcp: DEBUG
+    AUDIT: INFO

@@ -1,0 +1,35 @@
+# Maven / Java
+target/
+*.class
+*.jar
+!maven-wrapper.jar
+.mvn/timing.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Local runtime
+*.log
+logs/
+.env
+.env.*
+!.env.example
+*.pid
+
+# WorkBuddy / inspection artifacts
+.workbuddy/
+.tmp-*.jar
+BOOT-INF/

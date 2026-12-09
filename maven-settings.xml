@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <!--
+    默认使用 Maven Central，保证首次构建稳定。
+    如需国内加速，可把 mirror.url 改为 https://maven.aliyun.com/repository/public，
+    但某些网络环境下该镜像可能出现 Content-Length 截断，必要时请重试构建。
+  -->
+  <mirrors>
+    <mirror>
+      <id>central-https</id>
+      <name>Maven Central</name>
+      <url>https://repo.maven.apache.org/maven2</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>

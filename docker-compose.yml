@@ -1,0 +1,52 @@
+services:
+  eureka-server:
+    build:
+      context: .
+      args:
+        APP: eureka-server
+    container_name: emg-eureka
+    ports:
+      - "8761:8761"
+    networks: [emg-net]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  demo-service:
+    build:
+      context: .
+      args:
+        APP: demo-service
+    container_name: emg-demo
+    ports:
+      - "18081:8081"
+    networks: [emg-net]
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      retries: 15
+
+  mcp-gateway:
+    build:
+      context: .
+      args:
+        APP: mcp-gateway
+    container_name: emg-gateway
+    ports:
+      - "18080:8080"
+    networks: [emg-net]
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      demo-service:
+        condition: service_healthy
+
+networks:
+  emg-net:
+    driver: bridge
